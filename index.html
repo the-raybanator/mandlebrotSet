@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mandelbrot Set Explorer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0f;
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            padding: 16px 24px;
+            background: rgba(15, 15, 25, 0.95);
+            border-bottom: 1px solid #2a2a3a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        label {
+            font-size: 0.85rem;
+            color: #9ca3af;
+        }
+        select, input[type="range"], input[type="number"] {
+            background: #1a1a2e;
+            border: 1px solid #333344;
+            color: #e0e0e0;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+        select:focus, input:focus {
+            outline: none;
+            border-color: #60a5fa;
+        }
+        button {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        button.secondary {
+            background: linear-gradient(135deg, #4b5563, #6b7280);
+        }
+        button.secondary:hover {
+            box-shadow: 0 4px 12px rgba(107, 114, 128, 0.4);
+        }
+        .info-panel {
+            display: flex;
+            gap: 24px;
+            padding: 8px 24px;
+            background: rgba(15, 15, 25, 0.9);
+            border-bottom: 1px solid #2a2a3a;
+            font-size: 0.8rem;
+            color: #9ca3af;
+            flex-wrap: wrap;
+        }
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .info-value {
+            color: #e0e0e0;
+            font-family: 'Monaco', 'Menlo', monospace;
+        }
+        .canvas-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            image-rendering: crisp-edges;
+            image-rendering: pixelated;
+        }
+        .zoom-box {
+            position: absolute;
+            border: 2px solid #60a5fa;
+            background: rgba(96, 165, 250, 0.1);
+            pointer-events: none;
+            display: none;
+        }
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #60a5fa;
+            font-size: 1rem;
+            display: none;
+        }
+        .loading.active {
+            display: block;
+        }
+        .palette-selector {
+            display: flex;
+            gap: 4px;
+            padding: 8px 24px;
+            background: rgba(15, 15, 25, 0.9);
+            border-bottom: 1px solid #2a2a3a;
+            flex-wrap: wrap;
+        }
+        .palette-btn {
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .palette-btn:hover {
+            transform: scale(1.15);
+        }
+        .palette-btn.active {
+            border-color: #fff;
+            box-shadow: 0 0 0 2px #60a5fa;
+        }
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .controls {
+                justify-content: center;
+            }
+            .info-panel {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Mandelbrot Set Explorer</h1>
+        <div class="controls">
+            <div class="control-group">
+                <label for="maxIter">Max Iterations:</label>
+                <input type="range" id="maxIter" min="50" max="2000" value="200" step="50">
+                <span id="maxIterValue" class="info-value">200</span>
+            </div>
+            <div class="control-group">
+                <label for="quality">Quality:</label>
+                <select id="quality">
+                    <option value="1">Fast (1x)</option>
+                    <option value="2" selected>Balanced (2x)</option>
+                    <option value="4">High (4x)</option>
+                    <option value="8">Ultra (8x)</option>
+                </select>
+            </div>
+            <button id="resetBtn" class="secondary">Reset View</button>
+            <button id="saveBtn">Save Image</button>
+        </div>
+    </div>
+    <div class="palette-selector" id="paletteSelector"></div>
+    <div class="info-panel">
+        <div class="info-item">
+            <span>Center:</span>
+            <span class="info-value" id="centerInfo">(-0.5, 0)</span>
+        </div>
+        <div class="info-item">
+            <span>Zoom:</span>
+            <span class="info-value" id="zoomInfo">1.0×</span>
+        </div>
+        <div class="info-item">
+            <span>Resolution:</span>
+            <span class="info-value" id="resInfo">—</span>
+        </div>
+        <div class="info-item">
+            <span>Render Time:</span>
+            <span class="info-value" id="timeInfo">—</span>
+        </div>
+    </div>
+    <div class="canvas-container">
+        <canvas id="canvas"></canvas>
+        <div class="zoom-box" id="zoomBox"></div>
+        <div class="loading" id="loading">Rendering…</div>
+    </div>
+
+    <script type="module" src="main.js"></script>
+</body>
+</html>
